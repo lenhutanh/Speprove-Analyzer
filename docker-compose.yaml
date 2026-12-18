@@ -1,0 +1,21 @@
+services:
+  analyzer:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    env_file:
+      - path: .env
+        required: false
+    read_only: true
+    tmpfs:
+      - /tmp
+    mem_limit: 512m
+    cpus: "1.0"
+    pids_limit: 128
+    stop_grace_period: 30s
+    networks:
+      - analyzer_internal
+
+networks:
+  analyzer_internal:
+    internal: true

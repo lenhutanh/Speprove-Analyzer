@@ -1,0 +1,72 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  schedule:
+    - cron: "0 2 * * 1"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+
+      - run: uv sync --frozen
+
+      - run: uv run ruff check src tests
+
+      - run: uv run ruff format --check src tests
+
+      - run: uv run mypy src tests
+
+      - run: uv run pytest --cov=analyzer --cov-report=term-missing --cov-report=xml:coverage.xml
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: coverage
+          path: coverage.xml
+
+      - run: |
+          uv export --frozen --no-dev -o /tmp/requirements-audit.txt
+          uv run pip-audit -r /tmp/requirements-audit.txt --disable-pip
+
+      - uses: gitleaks/gitleaks-action@v3
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+  image:
+    needs: check
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: astral-sh/setup-uv@v5
+
+      - run: uv sync --frozen
+
+      - name: Build the image
+        run: docker build -t speprove-analyzer:${{ github.sha }} .
+
+      - name: Verify container configuration and image metadata
+        run: |
+          uv run pytest tests/container
+          test "$(docker inspect --format='{{.Config.User}}' speprove-analyzer:${{ github.sha }})" = "analyzer"
+          test -n "$(docker inspect --format='{{.Config.Healthcheck}}' speprove-analyzer:${{ github.sha }})"
