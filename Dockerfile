@@ -1,4 +1,4 @@
-FROM python:3.14.11-slim AS builder
+FROM python:3.15.3-slim AS builder
 
 COPY --from=ghcr.io/astral-sh/uv:0.14.0 /uv /uvx /bin/
 
@@ -11,7 +11,7 @@ RUN uv sync --frozen --no-dev --no-install-project
 
 COPY src ./src
 
-FROM python:3.14.11-slim AS runtime
+FROM python:3.15.3-slim AS runtime
 
 RUN groupadd --gid 10001 analyzer \
     && useradd --uid 10001 --gid 10001 --create-home --shell /usr/sbin/nologin analyzer
