@@ -70,3 +70,43 @@ jobs:
           uv run pytest tests/container
           test "$(docker inspect --format='{{.Config.User}}' speprove-analyzer:${{ github.sha }})" = "analyzer"
           test -n "$(docker inspect --format='{{.Config.Healthcheck}}' speprove-analyzer:${{ github.sha }})"
+
+  publish:
+    needs: image
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Log in to GHCR
+        uses: docker/login-action@c94ce9fb468520275223c153574b00df6fe4bcc9 # v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Build and push image to GHCR
+        run: |
+          OWNER=$(echo "${{ github.repository_owner }}" | tr '[:upper:]' '[:lower:]')
+          IMAGE="ghcr.io/${OWNER}/speprove-analyzer"
+          docker build -t "${IMAGE}:${{ github.sha }}" -t "${IMAGE}:latest" .
+          docker push "${IMAGE}:${{ github.sha }}"
+          docker push "${IMAGE}:latest"
+
+      - name: Trigger speprove-infra deploy
+        env:
+          INFRA_DISPATCH_TOKEN: ${{ secrets.INFRA_DISPATCH_TOKEN }}
+        run: |
+          if [ -z "${INFRA_DISPATCH_TOKEN}" ]; then
+            echo "INFRA_DISPATCH_TOKEN is not set; skipping deploy dispatch."
+            exit 0
+          fi
+          curl --proto '=https' --tlsv1.2 -fsS -X POST \
+            -H "Accept: application/vnd.github+json" \
+            -H "Authorization: Bearer ${INFRA_DISPATCH_TOKEN}" \
+            "https://api.github.com/repos/${{ github.repository_owner }}/speprove-infra/dispatches" \
+            -d '{"event_type":"deploy-analyzer","client_payload":{"image_tag":"${{ github.sha }}"}}'
