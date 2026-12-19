@@ -1,4 +1,10 @@
 services:
   analyzer:
+    environment:
+      HOST: "0.0.0.0"
     ports:
       - "127.0.0.1:${PORT:-8000}:${PORT:-8000}"
+
+networks:
+  analyzer_internal:
+    internal: false
