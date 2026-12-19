@@ -1,6 +1,4 @@
-import io
 import math
-import wave
 from pathlib import Path
 
 import httpx
@@ -8,6 +6,7 @@ import numpy as np
 import pytest
 
 from analyzer.audio.audio_decoder import DecodedAudio
+from analyzer.audio.audio_type import AudioFormat
 from analyzer.config.vad_limits import VAD_LIMITS
 from analyzer.core.errors.error_codes import ERROR_CODES, AppError
 from analyzer.features.acoustic import extract_acoustic_metrics
@@ -37,16 +36,6 @@ def _make_modulated_pcm16(base_freq_hz: float, duration_sec: float) -> bytes:
     phase = 2.0 * math.pi * np.cumsum(inst_freq) / VAD_LIMITS.sample_rate
     wave_float = 0.5 * np.sin(phase)
     return (wave_float * 32767.0).astype("<i2").tobytes()
-
-
-def _wrap_wav(pcm_bytes: bytes) -> bytes:
-    buf = io.BytesIO()
-    with wave.open(buf, "wb") as wf:
-        wf.setnchannels(1)
-        wf.setsampwidth(VAD_LIMITS.sample_width_bytes)
-        wf.setframerate(VAD_LIMITS.sample_rate)
-        wf.writeframes(pcm_bytes)
-    return buf.getvalue()
 
 
 def _all_speech_mask(pcm_bytes: bytes) -> VadFrameAnalysis:
@@ -152,8 +141,24 @@ async def test_speech_features_route_returns_metrics_and_logs_without_audio(
     model = VadModel(str(_MODEL_PATH), intra_op_threads=1)
     model.load()
 
-    wav_bytes = _wrap_wav(_make_sine_pcm16(200.0, 0.5, amplitude=0.4))
-    app = create_app(settings, vad_model=model)
+    pcm_bytes = _make_sine_pcm16(200.0, 0.5, amplitude=0.4)
+
+    async def fake_decoder(
+        _audio_bytes: bytes,
+        *,
+        max_duration_seconds: int,
+        timeout_seconds: int,
+    ) -> DecodedAudio:
+        assert max_duration_seconds == settings.max_audio_duration_seconds
+        assert timeout_seconds == settings.decoder_timeout_seconds
+        return DecodedAudio(
+            pcm_bytes=pcm_bytes,
+            audio_format=AudioFormat.WAV,
+            exit_code=0,
+        )
+
+    service = SpeechFeaturesService(settings, model, decoder=fake_decoder)
+    app = create_app(settings, vad_model=model, speech_features_service=service)
     stream = capture_analyzer_logs()
     token = build_token(pair, scope="speech-features")
 
@@ -163,7 +168,7 @@ async def test_speech_features_route_returns_metrics_and_logs_without_audio(
     ) as client:
         response = await client.post(
             "/v1/speech-features",
-            content=wav_bytes,
+            content=_WAV_MARKER,
             headers={
                 "Authorization": f"Bearer {token}",
                 "Content-Type": "application/octet-stream",
