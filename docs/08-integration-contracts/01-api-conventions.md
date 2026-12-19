@@ -54,3 +54,26 @@ All error responses return JSON with the same four fields as `speprove-be`:
   "durationMs": 38
 }
 ```
+
+### `POST /v1/speech-features`
+
+- Required scope: `speech-features`.
+- Request body: raw audio bytes (up to `MAX_BODY_BYTES`). `Content-Type` is ignored; format is detected from magic bytes (`wav`, `ogg`, `mp3`, `mp4`, `webm`).
+- `200` response (nullable fields return `null` when insufficient valid frames exist; never `NaN` or `Infinity`):
+
+```json
+{
+  "speechSeconds": 42.56,
+  "totalSeconds": 55.2,
+  "speechRatio": 0.771,
+  "snrDb": 18.4,
+  "clippingRatio": 0.0002,
+  "voicedRatio": 0.642,
+  "f0MeanHz": 172.3,
+  "f0SdSemitones": 2.85,
+  "f0RangeSemitones": 9.8,
+  "intensitySdDb": 5.4,
+  "intensityRangeDb": 18.2,
+  "durationMs": 215
+}
+```

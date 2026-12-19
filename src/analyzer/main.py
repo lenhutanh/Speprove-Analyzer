@@ -14,6 +14,7 @@ from analyzer.core.middleware.concurrency_limit import ConcurrencyLimitMiddlewar
 from analyzer.core.middleware.request_id import RequestIdMiddleware
 from analyzer.core.middleware.request_timeout import RequestTimeoutMiddleware
 from analyzer.core.security.token_verifier import TokenVerifier
+from analyzer.features.service import SpeechFeaturesService
 from analyzer.routes.health import router as health_router
 from analyzer.routes.v1 import router as v1_router
 from analyzer.vad.model import VadModel
@@ -28,6 +29,7 @@ def create_app(
     register_extra_routes: Callable[[FastAPI], None] | None = None,
     vad_model: VadModel | None = None,
     vad_service: VadService | None = None,
+    speech_features_service: SpeechFeaturesService | None = None,
 ) -> ASGIApp:
     configure_logging(settings.log_level, app_env=settings.app_env)
     registry = readiness if readiness is not None else ReadinessRegistry()
@@ -40,6 +42,11 @@ def create_app(
         )
     )
     service = vad_service if vad_service is not None else VadService(settings, model)
+    features_service = (
+        speech_features_service
+        if speech_features_service is not None
+        else SpeechFeaturesService(settings, model)
+    )
     registry.register("model", model.check_ready)
 
     @asynccontextmanager
@@ -67,6 +74,7 @@ def create_app(
     fastapi_app.state.token_verifier = TokenVerifier(settings)
     fastapi_app.state.vad_model = model
     fastapi_app.state.vad_service = service
+    fastapi_app.state.speech_features_service = features_service
 
     register_exception_handlers(fastapi_app)
     fastapi_app.include_router(health_router)
