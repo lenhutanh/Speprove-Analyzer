@@ -13,13 +13,20 @@
 
 `make image` and the `image` CI job build the `Dockerfile` and run `tests/container`.
 
-## 2. Dependency and Vulnerability Policy
+## 2. Delivery (CD)
+
+On a `push` to `main`, after `check` and `image` pass, the `publish` job in `.github/workflows/ci.yml`:
+
+1. Logs in to `ghcr.io` with `GITHUB_TOKEN` (`packages: write` scoped to this job only).
+2. Builds and pushes `ghcr.io/<owner>/speprove-analyzer:<sha>` and `:latest`.
+3. When the optional `INFRA_DISPATCH_TOKEN` secret is configured, sends a `repository_dispatch` event (`deploy-analyzer`, `image_tag: <sha>`) to `speprove-infra`, which handles SSH deployment to the VPS, `/ready` verification, and automatic rollback.
+
+## 3. Dependency and Vulnerability Policy
 
 - `uv.lock` is the sole dependency source (`uv sync --frozen`).
-- `pyjwt[crypto] >= 2.13.0` is pinned above CVE-2026-48523 (locked at `2.15.1`).
-- `pip-audit` 2.10.1 does not provide a severity filter flag, so the gate fails on any known vulnerability in runtime dependencies unless explicitly documented in the exception list below.
-- **Status:** `.github/workflows/ci.yml` has not run on GitHub yet (repository remote/branch protection are owner actions).
+- `pyjwt[crypto] >= 2.13.0` is pinned above CVE-2026-48523 (locked in `uv.lock`).
+- `pip-audit` does not provide a severity filter flag, so the gate fails on any known vulnerability in runtime dependencies unless explicitly documented in the exception list below.
 
-## 3. Vulnerability Exceptions
+## 4. Vulnerability Exceptions
 
 None.
