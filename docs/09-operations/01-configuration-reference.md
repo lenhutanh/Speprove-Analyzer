@@ -18,3 +18,7 @@ Settings are read from environment variables only (`env_file=None`). Bounds are 
 | `MAX_CONCURRENT_REQUESTS` | int | `4` | `1..64` | Concurrency cap |
 | `RETRY_AFTER_SECONDS` | int | `1` | `1..60` | `Retry-After` header on `503` overload |
 | `SHUTDOWN_GRACE_SECONDS` | int | `25` | `1..120` | Must stay under compose `stop_grace_period` |
+| `MAX_AUDIO_DURATION_SECONDS` | int | `180` | `1..600` | Decoded PCM length cap (`AUD_002`) |
+| `DECODER_TIMEOUT_SECONDS` | int | `10` | `1..60` | Hard timeout for `ffmpeg` child process |
+| `ONNX_INTRA_OP_THREADS` | int | `1` | `1..8` | ONNX Runtime intra-op CPU thread cap |
+| `VAD_MODEL_PATH` | str | `models/silero_vad.onnx` | `1..512` chars | Path to verified Silero VAD ONNX file |

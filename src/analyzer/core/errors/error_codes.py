@@ -15,6 +15,8 @@ class ERROR_CODES:
     AUTH_003 = ErrorCode(code="AUTH_003", status=401, message="Invalid token")
     PERM_001 = ErrorCode(code="PERM_001", status=403, message="Insufficient scope")
     RES_001 = ErrorCode(code="RES_001", status=404, message="Not found")
+    AUD_001 = ErrorCode(code="AUD_001", status=422, message="Audio cannot be read")
+    AUD_002 = ErrorCode(code="AUD_002", status=422, message="Audio exceeds maximum duration")
     SYS_001 = ErrorCode(code="SYS_001", status=500, message="Unexpected error")
     SYS_004 = ErrorCode(code="SYS_004", status=503, message="Service unavailable")
 

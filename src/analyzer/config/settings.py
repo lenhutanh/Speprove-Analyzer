@@ -134,6 +134,42 @@ class Settings(BaseSettings):
             le=SETTINGS_LIMITS["SHUTDOWN_GRACE_SECONDS"].max,
         ),
     ]
+    max_audio_duration_seconds: Annotated[
+        int,
+        Field(
+            default=180,
+            alias="MAX_AUDIO_DURATION_SECONDS",
+            ge=SETTINGS_LIMITS["MAX_AUDIO_DURATION_SECONDS"].min,
+            le=SETTINGS_LIMITS["MAX_AUDIO_DURATION_SECONDS"].max,
+        ),
+    ]
+    decoder_timeout_seconds: Annotated[
+        int,
+        Field(
+            default=10,
+            alias="DECODER_TIMEOUT_SECONDS",
+            ge=SETTINGS_LIMITS["DECODER_TIMEOUT_SECONDS"].min,
+            le=SETTINGS_LIMITS["DECODER_TIMEOUT_SECONDS"].max,
+        ),
+    ]
+    onnx_intra_op_threads: Annotated[
+        int,
+        Field(
+            default=1,
+            alias="ONNX_INTRA_OP_THREADS",
+            ge=SETTINGS_LIMITS["ONNX_INTRA_OP_THREADS"].min,
+            le=SETTINGS_LIMITS["ONNX_INTRA_OP_THREADS"].max,
+        ),
+    ]
+    vad_model_path: Annotated[
+        str,
+        Field(
+            default="models/silero_vad.onnx",
+            alias="VAD_MODEL_PATH",
+            min_length=SETTINGS_LIMITS["VAD_MODEL_PATH_LEN"].min,
+            max_length=SETTINGS_LIMITS["VAD_MODEL_PATH_LEN"].max,
+        ),
+    ]
 
     @field_validator("jwt_public_keys")
     @classmethod

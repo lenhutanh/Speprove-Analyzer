@@ -6,6 +6,10 @@ from analyzer.main import create_app
 from tests.support.runtime_env import make_settings
 
 
+async def _always_up() -> bool:
+    return True
+
+
 @pytest.mark.ac(2)
 @pytest.mark.anyio
 async def test_health_endpoint_returns_liveness_and_nosniff(
@@ -39,18 +43,35 @@ async def test_ready_endpoint_reflects_startup_and_shutdown(
     ) as client:
         before = await client.get("/ready")
         assert before.status_code == 503
-        assert before.json() == {"status": "unavailable", "checks": {"startup": "down"}}
+        assert before.json() == {
+            "status": "unavailable",
+            "checks": {"startup": "down", "model": "down"},
+        }
 
         registry.mark_started()
+        without_model = await client.get("/ready")
+        assert without_model.status_code == 503
+        assert without_model.json() == {
+            "status": "unavailable",
+            "checks": {"startup": "up", "model": "down"},
+        }
+
+        registry.register("model", _always_up)
         during = await client.get("/ready")
         assert during.status_code == 200
-        assert during.json() == {"status": "ready", "checks": {"startup": "up"}}
+        assert during.json() == {
+            "status": "ready",
+            "checks": {"startup": "up", "model": "up"},
+        }
         assert during.headers["x-content-type-options"] == "nosniff"
 
         registry.mark_shutting_down()
         closing = await client.get("/ready")
         assert closing.status_code == 503
-        assert closing.json() == {"status": "unavailable", "checks": {"startup": "down"}}
+        assert closing.json() == {
+            "status": "unavailable",
+            "checks": {"startup": "down", "model": "up"},
+        }
 
 
 @pytest.mark.ac(2)

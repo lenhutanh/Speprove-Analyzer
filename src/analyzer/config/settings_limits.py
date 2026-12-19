@@ -19,4 +19,8 @@ SETTINGS_LIMITS: dict[str, IntBounds] = {
     "MAX_CONCURRENT_REQUESTS": IntBounds(min=1, max=64),
     "RETRY_AFTER_SECONDS": IntBounds(min=1, max=60),
     "SHUTDOWN_GRACE_SECONDS": IntBounds(min=1, max=120),
+    "MAX_AUDIO_DURATION_SECONDS": IntBounds(min=1, max=600),
+    "DECODER_TIMEOUT_SECONDS": IntBounds(min=1, max=60),
+    "ONNX_INTRA_OP_THREADS": IntBounds(min=1, max=8),
+    "VAD_MODEL_PATH_LEN": IntBounds(min=1, max=512),
 }

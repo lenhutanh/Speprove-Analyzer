@@ -34,5 +34,23 @@ All error responses return JSON with the same four fields as `speprove-be`:
 | `AUTH_003` | 401 | Token invalid (signature, claims, `typ`, age, `kid`) |
 | `PERM_001` | 403 | Required `scope` missing |
 | `RES_001` | 404 | Route not found |
+| `AUD_001` | 422 | Audio is empty, corrupt, unsupported type, or cannot be decoded |
+| `AUD_002` | 422 | Decoded audio exceeds `MAX_AUDIO_DURATION_SECONDS` |
 | `SYS_001` | 500 | Unexpected error |
 | `SYS_004` | 503 | Service not ready, request timed out, or concurrency limit exceeded (`Retry-After`) |
+
+## 5. Routes
+
+### `POST /v1/vad`
+
+- Required scope: `vad`.
+- Request body: raw audio bytes (up to `MAX_BODY_BYTES`). `Content-Type` is ignored; format is detected from magic bytes (`wav`, `ogg`, `mp3`, `mp4`, `webm`).
+- `200` response:
+
+```json
+{
+  "speechSeconds": 4.16,
+  "totalSeconds": 6.4,
+  "durationMs": 38
+}
+```

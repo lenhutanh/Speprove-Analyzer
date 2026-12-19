@@ -9,6 +9,8 @@ dependencies = [
     "uvicorn>=0.40.0",
     "pydantic-settings>=2.10.0",
     "pyjwt[crypto]>=2.13.0",
+    "onnxruntime>=1.20.0",
+    "numpy>=2.0.0",
 ]
 
 [dependency-groups]
@@ -39,6 +41,10 @@ strict = true
 mypy_path = "src"
 packages = ["analyzer"]
 plugins = ["pydantic.mypy"]
+
+[[tool.mypy.overrides]]
+module = ["onnxruntime", "onnxruntime.*"]
+ignore_missing_imports = true
 
 [tool.pytest.ini_options]
 pythonpath = ["src"]

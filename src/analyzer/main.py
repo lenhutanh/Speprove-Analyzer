@@ -7,7 +7,7 @@ from starlette.types import ASGIApp
 from analyzer.config.settings import AppEnv, Settings
 from analyzer.core.errors.handlers import register_exception_handlers
 from analyzer.core.lifecycle.readiness import ReadinessRegistry
-from analyzer.core.logging.logger import configure_logging
+from analyzer.core.logging.logger import configure_logging, get_logger
 from analyzer.core.middleware.access_log import AccessLogMiddleware
 from analyzer.core.middleware.body_limit import BodyLimitMiddleware
 from analyzer.core.middleware.concurrency_limit import ConcurrencyLimitMiddleware
@@ -15,18 +15,40 @@ from analyzer.core.middleware.request_id import RequestIdMiddleware
 from analyzer.core.middleware.request_timeout import RequestTimeoutMiddleware
 from analyzer.core.security.token_verifier import TokenVerifier
 from analyzer.routes.health import router as health_router
+from analyzer.routes.v1 import router as v1_router
+from analyzer.vad.model import VadModel
+from analyzer.vad.service import VadService
+
+_logger = get_logger("analyzer.main")
 
 
 def create_app(
     settings: Settings,
     readiness: ReadinessRegistry | None = None,
     register_extra_routes: Callable[[FastAPI], None] | None = None,
+    vad_model: VadModel | None = None,
+    vad_service: VadService | None = None,
 ) -> ASGIApp:
     configure_logging(settings.log_level, app_env=settings.app_env)
     registry = readiness if readiness is not None else ReadinessRegistry()
+    model = (
+        vad_model
+        if vad_model is not None
+        else VadModel(
+            settings.vad_model_path,
+            intra_op_threads=settings.onnx_intra_op_threads,
+        )
+    )
+    service = vad_service if vad_service is not None else VadService(settings, model)
+    registry.register("model", model.check_ready)
 
     @asynccontextmanager
     async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
+        if not model.is_ready:
+            try:
+                model.load()
+            except Exception as exc:
+                _logger.error("failed to load vad model", extra={"reason": type(exc).__name__})
         registry.mark_started()
         try:
             yield
@@ -43,9 +65,12 @@ def create_app(
     fastapi_app.state.settings = settings
     fastapi_app.state.readiness = registry
     fastapi_app.state.token_verifier = TokenVerifier(settings)
+    fastapi_app.state.vad_model = model
+    fastapi_app.state.vad_service = service
 
     register_exception_handlers(fastapi_app)
     fastapi_app.include_router(health_router)
+    fastapi_app.include_router(v1_router)
     if register_extra_routes is not None:
         register_extra_routes(fastapi_app)
 
