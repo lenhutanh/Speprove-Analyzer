@@ -77,3 +77,49 @@ All error responses return JSON with the same four fields as `speprove-be`:
   "durationMs": 215
 }
 ```
+
+### `POST /v1/pronunciation`
+
+- Required scope: `pronunciation`.
+- Request body: `multipart/form-data` (total body up to `MAX_BODY_BYTES`), parsed strictly in memory with zero temp files:
+  - `audio`: raw audio bytes in any accepted format (`wav`, `ogg`, `mp3`, `mp4`, `webm`).
+  - `referenceText`: UTF-8 string (`1..4000` chars after trim, containing at least one letter or digit).
+- Returns `503` (`SYS_004`) when `PRONUNCIATION_MODEL_PATH` is not configured or not ready.
+- `200` response (raw deterministic measurements only; `npviVowel` is `null` when fewer than 2 vowel segments exist):
+
+```json
+{
+  "modelName": "wav2vec2-xlsr53-espeak-int8-v1",
+  "accentMatched": "EN_US",
+  "audioDuration": 6.4,
+  "speechDuration": 4.16,
+  "gopMean": -0.84,
+  "gopStd": 0.62,
+  "npviVowel": 58.4,
+  "words": [
+    {
+      "wordIndex": 0,
+      "word": "hello",
+      "offset": 0.24,
+      "duration": 0.42,
+      "gopMean": -0.45,
+      "expectedIpa": "həloʊ",
+      "spokenIpa": "həloʊ",
+      "editOp": "MATCH",
+      "phonemes": [
+        {
+          "symbol": "h",
+          "expectedIpa": "h",
+          "spokenIpa": "h",
+          "gop": -0.21,
+          "editOp": "MATCH",
+          "isVowel": false,
+          "offset": 0.24,
+          "duration": 0.08
+        }
+      ]
+    }
+  ],
+  "durationMs": 412
+}
+```

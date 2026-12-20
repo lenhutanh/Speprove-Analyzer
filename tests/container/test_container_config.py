@@ -16,6 +16,8 @@ def test_dockerfile_is_hardened_multistage_non_root_with_healthcheck() -> None:
     assert "USER analyzer" in dockerfile
     assert "OMP_NUM_THREADS=1" in dockerfile
     assert "ffmpeg" in dockerfile
+    assert "espeak-ng" in dockerfile
+    assert "wav2vec2_vocab.json" in dockerfile
     assert "sha256sum -c models/silero_vad.onnx.sha256" in dockerfile
     assert "HEALTHCHECK " in dockerfile
     assert "EXPOSE " not in dockerfile
