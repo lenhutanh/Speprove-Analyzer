@@ -10,13 +10,13 @@ COPY pyproject.toml uv.lock ./
 RUN uv sync --frozen --no-dev --no-install-project
 
 COPY src ./src
-COPY models/silero_vad.onnx models/silero_vad.onnx.sha256 ./models/
+COPY models/silero_vad.onnx models/silero_vad.onnx.sha256 models/wav2vec2_vocab.json ./models/
 RUN sha256sum -c models/silero_vad.onnx.sha256
 
 FROM python:3.14.11-slim AS runtime
 
 RUN apt-get update \
-    && apt-get install -y --no-install-recommends ffmpeg \
+    && apt-get install -y --no-install-recommends ffmpeg espeak-ng \
     && rm -rf /var/lib/apt/lists/* \
     && groupadd --gid 10001 analyzer \
     && useradd --uid 10001 --gid 10001 --create-home --shell /usr/sbin/nologin analyzer
@@ -25,6 +25,7 @@ WORKDIR /app
 COPY --from=builder --chown=analyzer:analyzer /app/.venv /app/.venv
 COPY --from=builder --chown=analyzer:analyzer /app/src /app/src
 COPY --from=builder --chown=analyzer:analyzer /app/models/silero_vad.onnx /app/models/silero_vad.onnx
+COPY --from=builder --chown=analyzer:analyzer /app/models/wav2vec2_vocab.json /app/models/wav2vec2_vocab.json
 
 ENV PATH="/app/.venv/bin:$PATH" \
     PYTHONPATH="/app/src" \

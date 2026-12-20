@@ -100,3 +100,17 @@ def test_settings_rejects_private_key_and_non_p256_key(monkeypatch: pytest.Monke
     monkeypatch.setenv("JWT_PUBLIC_KEYS", json.dumps({"key-1": generate_rsa_public_pem()}))
     with pytest.raises(ValidationError):
         Settings()
+
+
+def test_settings_pronunciation_defaults_and_bounds(monkeypatch: pytest.MonkeyPatch) -> None:
+    _set_valid_env(monkeypatch)
+    monkeypatch.setenv("PRONUNCIATION_MODEL_PATH", "   ")
+    settings = Settings()
+    assert settings.pronunciation_model_path is None
+    assert settings.pronunciation_model_sha256_path is None
+    assert settings.pronunciation_vocab_path == "models/wav2vec2_vocab.json"
+    assert settings.pronunciation_max_concurrent == 1
+
+    monkeypatch.setenv("PRONUNCIATION_MAX_CONCURRENT", "9")
+    with pytest.raises(ValidationError):
+        Settings()

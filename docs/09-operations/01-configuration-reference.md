@@ -22,3 +22,8 @@ Settings are read from environment variables only (`env_file=None`). Bounds are 
 | `DECODER_TIMEOUT_SECONDS` | int | `10` | `1..60` | Hard timeout for `ffmpeg` child process |
 | `ONNX_INTRA_OP_THREADS` | int | `1` | `1..8` | ONNX Runtime intra-op CPU thread cap |
 | `VAD_MODEL_PATH` | str | `models/silero_vad.onnx` | `1..512` chars | Path to verified Silero VAD ONNX file |
+| `PRONUNCIATION_MODEL_PATH` | str (optional) | `None` | `1..512` chars | Optional local path to quantized wav2vec2 ONNX int8 model (mounted read-only from R2 `speprove-models`); when unset `/ready` stays `200` and `/v1/pronunciation` returns `503` |
+| `PRONUNCIATION_MODEL_SHA256_PATH` | str (optional) | `None` | `1..512` chars | Optional path to SHA-256 lock file verified before loading the pronunciation model |
+| `PRONUNCIATION_VOCAB_PATH` | str | `models/wav2vec2_vocab.json` | `1..512` chars | Path to phoneme vocabulary JSON committed in repo |
+| `PRONUNCIATION_ESPEAK_TIMEOUT_SECONDS` | int | `5` | `1..30` | Hard timeout per batched `espeak-ng` subprocess |
+| `PRONUNCIATION_MAX_CONCURRENT` | int | `1` | `1..4` | Dedicated concurrency cap for CPU-heavy wav2vec2 inference so S1 `/v1/vad` is not starved |

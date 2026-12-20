@@ -23,4 +23,8 @@ SETTINGS_LIMITS: dict[str, IntBounds] = {
     "DECODER_TIMEOUT_SECONDS": IntBounds(min=1, max=60),
     "ONNX_INTRA_OP_THREADS": IntBounds(min=1, max=8),
     "VAD_MODEL_PATH_LEN": IntBounds(min=1, max=512),
+    "PRONUNCIATION_MODEL_PATH_LEN": IntBounds(min=1, max=512),
+    "PRONUNCIATION_VOCAB_PATH_LEN": IntBounds(min=1, max=512),
+    "PRONUNCIATION_ESPEAK_TIMEOUT_SECONDS": IntBounds(min=1, max=30),
+    "PRONUNCIATION_MAX_CONCURRENT": IntBounds(min=1, max=4),
 }

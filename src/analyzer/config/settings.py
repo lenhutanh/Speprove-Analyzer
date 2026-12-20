@@ -170,6 +170,58 @@ class Settings(BaseSettings):
             max_length=SETTINGS_LIMITS["VAD_MODEL_PATH_LEN"].max,
         ),
     ]
+    pronunciation_model_path: Annotated[
+        str | None,
+        Field(
+            default=None,
+            alias="PRONUNCIATION_MODEL_PATH",
+            min_length=SETTINGS_LIMITS["PRONUNCIATION_MODEL_PATH_LEN"].min,
+            max_length=SETTINGS_LIMITS["PRONUNCIATION_MODEL_PATH_LEN"].max,
+        ),
+    ]
+    pronunciation_model_sha256_path: Annotated[
+        str | None,
+        Field(
+            default=None,
+            alias="PRONUNCIATION_MODEL_SHA256_PATH",
+            min_length=SETTINGS_LIMITS["PRONUNCIATION_MODEL_PATH_LEN"].min,
+            max_length=SETTINGS_LIMITS["PRONUNCIATION_MODEL_PATH_LEN"].max,
+        ),
+    ]
+    pronunciation_vocab_path: Annotated[
+        str,
+        Field(
+            default="models/wav2vec2_vocab.json",
+            alias="PRONUNCIATION_VOCAB_PATH",
+            min_length=SETTINGS_LIMITS["PRONUNCIATION_VOCAB_PATH_LEN"].min,
+            max_length=SETTINGS_LIMITS["PRONUNCIATION_VOCAB_PATH_LEN"].max,
+        ),
+    ]
+    pronunciation_espeak_timeout_seconds: Annotated[
+        int,
+        Field(
+            default=5,
+            alias="PRONUNCIATION_ESPEAK_TIMEOUT_SECONDS",
+            ge=SETTINGS_LIMITS["PRONUNCIATION_ESPEAK_TIMEOUT_SECONDS"].min,
+            le=SETTINGS_LIMITS["PRONUNCIATION_ESPEAK_TIMEOUT_SECONDS"].max,
+        ),
+    ]
+    pronunciation_max_concurrent: Annotated[
+        int,
+        Field(
+            default=1,
+            alias="PRONUNCIATION_MAX_CONCURRENT",
+            ge=SETTINGS_LIMITS["PRONUNCIATION_MAX_CONCURRENT"].min,
+            le=SETTINGS_LIMITS["PRONUNCIATION_MAX_CONCURRENT"].max,
+        ),
+    ]
+
+    @field_validator("pronunciation_model_path", "pronunciation_model_sha256_path", mode="before")
+    @classmethod
+    def empty_optional_path_to_none(cls, value: object) -> object:
+        if isinstance(value, str) and value.strip() == "":
+            return None
+        return value
 
     @field_validator("jwt_public_keys")
     @classmethod
