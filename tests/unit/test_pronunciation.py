@@ -253,6 +253,30 @@ async def test_espeak_real_subprocess_when_available() -> None:
     assert len(normalize_ipa_to_vocab(gb_lines[1], vocab)) >= 2
 
 
+def test_separated_ipa_never_merges_neighbouring_phones() -> None:
+    vocab, _, _, _ = load_vocab(_VOCAB_PATH)
+    assert "ju" in vocab
+    assert "ts" in vocab
+    assert normalize_ipa_to_vocab("j_\u02c8u\u02d0", vocab) == ["j", "u\u02d0"]
+    assert normalize_ipa_to_vocab("k_\u02c8æ_t_s", vocab) == ["k", "æ", "t", "s"]
+
+
+@pytest.mark.anyio
+@pytest.mark.parametrize("voice", ["en-us", "en-gb"])
+async def test_espeak_phone_boundaries_are_kept_when_available(voice: str) -> None:
+    if shutil.which("espeak-ng") is None:
+        pytest.skip("espeak-ng not installed on host")
+    vocab, _, _, _ = load_vocab(_VOCAB_PATH)
+    words = ["do", "you", "like", "cats", "and", "museums", "in", "america", "continue", "it"]
+    lines = await run_espeak_batch(words, voice, 5)
+    assert len(lines) == len(words)
+    for line in lines:
+        marked = [part.strip("\u02c8\u02cc") for part in line.split("_") if part]
+        assert normalize_ipa_to_vocab(line, vocab) == marked
+    assert normalize_ipa_to_vocab(lines[1], vocab)[0] == "j"
+    assert normalize_ipa_to_vocab(lines[3], vocab)[-2:] == ["t", "s"]
+
+
 def test_ctc_gop_sf_clean_vs_substituted_and_windowed() -> None:
     vocab, id_to_token, blank_id, special_ids = load_vocab(_VOCAB_PATH)
     target = [vocab["h"], vocab["ə"], vocab["l"], vocab["oʊ"]]
