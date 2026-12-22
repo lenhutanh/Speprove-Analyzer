@@ -1,4 +1,6 @@
 import importlib.util
+import json
+import sys
 from pathlib import Path
 from typing import Any
 
@@ -12,6 +14,7 @@ def _load_script(name: str) -> Any:
     spec = importlib.util.spec_from_file_location(name.removesuffix(".py"), script_path)
     assert spec is not None and spec.loader is not None
     module = importlib.util.module_from_spec(spec)
+    sys.modules[spec.name] = module
     spec.loader.exec_module(module)
     return module
 
@@ -37,3 +40,27 @@ def test_benchmark_script_helpers() -> None:
     cal = mod.fit_logistic_calibration([-5.0, -2.5, -0.2], [1.0, 5.0, 9.5])
     assert -6.0 <= cal["midpoint"] <= -0.5
     assert 0.3 <= cal["slope"] <= 3.0
+
+
+def test_benchmark_ranks_average_ties() -> None:
+    mod = _load_script("benchmark_speechocean762.py")
+    assert mod._ranks(np.array([5.0, 1.0, 5.0, 9.0])).tolist() == [2.5, 1.0, 2.5, 4.0]
+
+
+def test_benchmark_scores_every_dataset_phone() -> None:
+    mod = _load_script("benchmark_speechocean762.py")
+    vocab = json.loads((_ROOT / "models" / "wav2vec2_vocab.json").read_text(encoding="utf-8"))
+    words = [
+        {"text": "YOU", "phones": ["Y", "UW0"], "accuracy": 10, "phones-accuracy": [2.0, 2.0]},
+        {"text": "ABOUT", "phones": ["AH0", "B", "AW1", "T"]},
+    ]
+    canonical = mod.dataset_pronunciation(words, vocab)
+    assert [p.symbol for p in canonical.words[0].phones] == ["j", "u\u02d0"]
+    assert [p.symbol for p in canonical.words[1].phones] == ["ə", "b", "aʊ", "t"]
+    assert all(mod.arpabet_to_ipa(phone) in vocab for phone in mod.ARPABET_TO_IPA)
+
+
+def test_benchmark_audit_lists_lowest_correct_words_first() -> None:
+    mod = _load_script("benchmark_speechocean762.py")
+    audit = mod.lowest_mean_gop({"you": [-8.0] * 5, "hello": [-0.5] * 5, "rare": [-20.0]})
+    assert [item["key"] for item in audit] == ["you", "hello"]
